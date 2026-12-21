@@ -99,6 +99,7 @@ def _resolve_openssl() -> str:
 
     # Git for Windows 的典型安装位置：openssl 在 usr/bin，而 PATH 里只有 mingw64/bin。
     candidates = [
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".local-openssl", "Library", "bin", "openssl.exe"),
         r"C:\Program Files\Git\usr\bin\openssl.exe",
         r"C:\Program Files (x86)\Git\usr\bin\openssl.exe",
         os.path.join(os.path.expanduser("~"), r"scoop\apps\git\current\usr\bin\openssl.exe"),
@@ -192,11 +193,27 @@ def save_config(cfg: dict):
     with _config_write_lock:
         current = load_config()
         current.update(cfg)
-        tmp = CONFIG_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(current, f, ensure_ascii=False, indent=2)
-            f.write("\n")
-        os.replace(tmp, CONFIG_PATH)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=os.path.dirname(CONFIG_PATH),
+            prefix="config.json.", suffix=".tmp", delete=False
+        ) as f:
+            tmp = f.name
+            try:
+                json.dump(current, f, ensure_ascii=False, indent=2)
+                f.write("\n")
+                f.close()
+                # Windows 读取配置时可能临时禁止替换，保留原子写入并有限重试。
+                for attempt in range(11):
+                    try:
+                        os.replace(tmp, CONFIG_PATH)
+                        break
+                    except PermissionError as exc:
+                        if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == 10:
+                            raise
+                        time.sleep(min(0.025 * 2 ** attempt, 0.4))
+            finally:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
 
 
 def free_space(directory: str):
@@ -1297,6 +1314,14 @@ def main():
     print("=" * 62)
 
     httpd = Server((host, port), Handler)
+    lan = None
+    if not args.host and host == "127.0.0.1" and cfg.get("lanHost"):
+        try:
+            lan = Server((cfg["lanHost"], port), Handler)
+            threading.Thread(target=lan.serve_forever, daemon=True).start()
+            print(f"   WLAN : http://{cfg['lanHost']}:{port}")
+        except OSError as exc:
+            print(f"WLAN listener unavailable: {exc}", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
@@ -1306,6 +1331,9 @@ def main():
             print(f"本次共发出 {total} 字节（{total / 1048576:.2f} MB），"
                   f"请求 {_stats['requests']} 次")
     finally:
+        if lan is not None:
+            lan.shutdown()
+            lan.server_close()
         httpd.server_close()
 
 
