@@ -1,0 +1,12 @@
+{
+  "name": "com.projectupdate.windows",
+  "version": "1.0.0",
+  "displayName": "Project Update for Windows",
+  "description": "Signed incremental updates and publishing tools for Unity Windows players.",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0"
+  }
+}

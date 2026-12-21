@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    替换器工程：产物是 GameRoot\updater\updater.exe，与 versions\ 平级、不参与版本切换。
+    刻意保持极小依赖面（只用 BCL，不引第三方包），这样它几乎不需要随游戏更新。
+
+      SelfContained 从 false 改成 true。原先依赖目标机器装 .NET 10 运行时，
+      别人的电脑没装时 updater.exe 一点就闪退 —— 表现为「更新下载完了但游戏不重启，
+      手动点开还是老版本」。现在自带运行时，拷到任何 Win10/11 x64 都能跑。
+      PublishTrimmed 把体积从 ~70MB 压到 ~12MB；本程序没有反射，裁剪安全。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>updater</AssemblyName>
+    <RootNamespace>Updater</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+</Project>

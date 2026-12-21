@@ -1,0 +1,16 @@
+server/config.json
+server/keys/
+server/packages/
+server/notes/
+server/manifests/
+*.pem
+*.key
+*.log
+__pycache__/
+*.pyc
+**/bin/
+**/obj/
+build/
+.vs/
+.idea/
+.DS_Store
